@@ -23,6 +23,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle('Synchronizacja folderu')
         self.setMinimumWidth(300)
+        self.setFixedHeight(160)
 
         widget = QWidget()
 
@@ -103,10 +104,9 @@ class MainWindow(QMainWindow):
             layout.itemAt(i).widget().deleteLater()
         commit_message = head.message.split(",")[0]
 
-        layout.addWidget(QLabel("Obecny Zapis"))
-        layout.addWidget(QLabel("Autor: "+commit_message))
-        layout.addWidget(QLabel("Data: "+ head.committed_datetime.strftime('%H:%M %d.%m.%Y')))
-
+        layout.addWidget(QLabel("Obecny Zapis\n"
+                               f"Autor: {commit_message}\n"
+                                f"Data: {head.committed_datetime.strftime('%H:%M %d.%m.%Y')}"))
         if self.program.repos.is_dirty(untracked_files=True):
             save_message = QLabel("W folderze są niezapisane zmiany")
             save_message.setStyleSheet("color:red;")

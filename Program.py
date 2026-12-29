@@ -186,11 +186,18 @@ class Program(QObject):
             replacetree(os.path.join(abs_curdir, "tmp_world_files"), repository_path)
             shutil.rmtree(os.path.join(abs_curdir, "tmp_world_files"), ignore_errors=True)
 
+
     # app actions
+    def fetch(self):
+        self.repos.remote("origin").fetch()
+
+        if self.repos.is_dirty(untracked_files=True):
+            print("Repos is dirty")
+
     @pyqtSlot()
     def pull(self):
         self.progress_info.emit("Wczytuje z chmury")
-        self.repos.remote("origin").fetch()
+        self.fetch()
         remote_branches = [ref.name for ref in self.repos.refs if ref.name.startswith('origin/')]
         if not remote_branches:
             if not self.repos.head.is_valid():
@@ -243,11 +250,10 @@ class Program(QObject):
                     self.show_commit.emit(self.repos.head.commit)
                     self.finished.emit()
                     return
-
+        # Force the checkout to the current branch, discarding local changes
         self.repos.git.reset('--hard', 'HEAD')
         self.repos.git.clean("-fd")
 
-        # Force the checkout to the current branch, discarding local changes
         branch = self.repos.active_branch.name
 
         self.repos.git.checkout(branch)
@@ -258,17 +264,15 @@ class Program(QObject):
 
     @pyqtSlot()
     def commit(self):
-        self.progress_info.emit("Rozpoczynam zapisywanie")
+
+
+
+        self.progress_info.emit("Sprawdzam treść do zapisania")
+
         if self.repos.is_dirty(untracked_files=True):
             print("Repos is dirty")
-            self.alert.emit(QMessageBox.Icon.Warning,"Zapisywanie", 'Czy na pewno chcesz zapisać?', [QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No])
-            app_mutex.lock()
-            app_waiter.wait(app_mutex)
-            app_mutex.unlock()
+            self.progress_info.emit("Rozpoczynam zapisywanie")
 
-            if self.gui_response != 0: # przerwano wczytywanie
-                self.finished.emit()
-                return
             # Dodaje wszystko do repozytorium
             self.repos.git.add(A=True)
             print("Tworze Commit")
